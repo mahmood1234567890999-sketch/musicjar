@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Music Jar</title>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#ff3366"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Music Jar"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --acc:#ff3366;--acc2:#cc1133;
+  --bg:#18000d;--win:#220014;--panel:#1c0010;
+  --brd:#881133;--brd2:#440018;
+  --txt:#ffddee;--dim:#ff99aa;--mute:#aa4466;--faint:#330010;
+  --ll-base:#4a1a2a;--ll-near:#bb2244;--ll-act:#fff;
+  --ll-act-shadow:#ff336677;--ll-hover:#ffaacc;
+}
+[data-theme="retro"]{
+  --acc:#00ff41;--acc2:#00cc33;
+  --bg:#000800;--win:#001200;--panel:#001a00;
+  --brd:#00aa22;--brd2:#004410;
+  --txt:#ccffcc;--dim:#00ff41;--mute:#448844;--faint:#001800;
+  --ll-base:#224422;--ll-near:#00cc33;--ll-act:#00ff41;
+  --ll-act-shadow:#00ff4177;--ll-hover:#88ffaa;
+}
+[data-theme="bw"]{
+  --acc:#ffffff;--acc2:#cccccc;
+  --bg:#000000;--win:#0a0a0a;--panel:#111111;
+  --brd:#555555;--brd2:#2a2a2a;
+  --txt:#eeeeee;--dim:#aaaaaa;--mute:#666666;--faint:#1a1a1a;
+  --ll-base:#333333;--ll-near:#999999;--ll-act:#ffffff;
+  --ll-act-shadow:#ffffff44;--ll-hover:#dddddd;
+}
+/* ── WINAMP ── yellow + navy */
+[data-theme="winamp"]{
+  --acc:#f5d020;--acc2:#c9a800;
+  --bg:#1a1a2e;--win:#16213e;--panel:#0f3460;
+  --brd:#f5d020;--brd2:#2a3a6a;
+  --txt:#f5d020;--dim:#c9a800;--mute:#556688;--faint:#0d1a33;
+  --ll-base:#334466;--ll-near:#c9a800;--ll-act:#f5d020;
+  --ll-act-shadow:#f5d02077;--ll-hover:#ffe566;
+}
+/* ── MODERN ── orange + cream light */
+[data-theme="modern"]{
+  --acc:#ff6b35;--acc2:#e0521f;
+  --bg:#f0ede8;--win:#ffffff;--panel:#faf8f5;
+  --brd:#ff6b35;--brd2:#ddd5cc;
+  --txt:#1a1008;--dim:#5a3a20;--mute:#aa7755;--faint:#efe8e0;
+  --ll-base:#bba890;--ll-near:#e0521f;--ll-act:#1a1008;
+  --ll-act-shadow:#ff6b3544;--ll-hover:#ff6b35;
+}
+/* ── HARDWARE ── dark olive + amber display */
+[data-theme="hardware"]{
+  --acc:#ff9500;--acc2:#cc7000;
+  --bg:#1c2010;--win:#222816;--panel:#1a2010;
+  --brd:#4a5a20;--brd2:#2a3a10;
+  --txt:#ffb347;--dim:#cc8800;--mute:#556633;--faint:#141a08;
+  --ll-base:#3a4820;--ll-near:#cc8800;--ll-act:#ffb347;
+  --ll-act-shadow:#ff950066;--ll-hover:#ffcc44;
+}
+body{
+  font-family:'Space Mono','Courier New',monospace;
+  background:var(--bg);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+#app{
+  width:940px;max-width:100%;
+  border:2px solid var(--acc);background:var(--win);
+  box-shadow:0 0 60px #ff336630,0 0 180px #ff336612,inset 0 0 60px #ff336606;
+  display:flex;flex-direction:column;
+}
+
+/* ─ TITLE BAR ─ */
+.tb{
+  background:#2c0018;border-bottom:2px solid var(--acc);
+  padding:10px 20px;display:flex;justify-content:space-between;align-items:center;
+}
+.tb-logo{font-size:13px;color:var(--acc);letter-spacing:7px;font-weight:700;text-shadow:0 0 20px #ff336680}
+.tb-dots{display:flex;gap:8px}
+.tb-dot{width:12px;height:12px;border-radius:50%}
+
+/* ─ TABS ─ */
+.tabs{display:flex;border-bottom:1px solid var(--brd2);background:#200010}
+.tab{padding:9px 18px;font-size:10px;letter-spacing:2px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--dim)}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+/* ─ PANELS ─ */
+.panel{display:none;padding:12px 18px;background:#200010;border-bottom:1px solid var(--brd2)}
+.panel.on{display:block}
+
+/* ─ FIELDS ─ */
+.srow{display:flex;gap:8px}
+.ifield{
+  flex:1;background:#120008;border:1px solid var(--brd);
+  color:var(--txt);font-family:inherit;font-size:12px;
+  padding:7px 11px;outline:none;transition:border .2s,box-shadow .2s;
+}
+.ifield::placeholder{color:#440028}
+.ifield:focus{border-color:var(--acc);box-shadow:0 0 10px #ff336628}
+.ibtn{
+  background:var(--acc2);border:none;color:#fff;
+  font-family:inherit;font-size:12px;font-weight:700;
+  padding:7px 16px;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap;
+}
+.ibtn:hover{background:var(--acc);box-shadow:0 0 16px #ff336650}
+.ibtn:disabled{opacity:.3;cursor:not-allowed;background:var(--faint)}
+.ibtn.sm{padding:5px 10px;font-size:10px}
+.ibtn.ghost{background:transparent;border:1px solid var(--brd);color:var(--dim)}
+.ibtn.ghost:hover{border-color:var(--acc);color:var(--txt);box-shadow:none}
+
+/* ─ SEARCH RESULTS ─ */
+.sr-list{margin-top:10px;display:flex;flex-direction:column;gap:3px;max-height:190px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--brd) #0e0004}
+.sr-item{display:flex;align-items:center;gap:9px;padding:6px 9px;background:#140008;border:1px solid var(--brd2);cursor:pointer;transition:all .15s}
+.sr-item:hover{background:#2c0018;border-color:var(--brd)}
+.sr-thumb{width:34px;height:34px;object-fit:cover;border:1px solid var(--brd2);flex-shrink:0}
+.sr-info{flex:1;min-width:0}
+.sr-name{font-size:11px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-sub{font-size:9px;color:var(--dim);margin-top:2px}
+.sr-dur{font-size:9px;color:var(--mute);white-space:nowrap}
+
+/* ─ PLAYLIST ─ */
+.pl-input{display:flex;gap:8px;margin-bottom:8px}
+.pl-list{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--brd) #0e0004}
+.pl-item{display:flex;align-items:center;gap:7px;padding:6px 9px;background:#140008;border:1px solid transparent;cursor:pointer;transition:all .15s;font-size:11px;color:var(--mute)}
+.pl-item:hover{background:#2c0018;border-color:var(--brd2);color:var(--txt)}
+.pl-item.pl-active{background:#3c0022;border-color:var(--acc);color:#fff}
+.pl-num{font-size:9px;color:var(--brd2);min-width:16px}
+.pl-ttl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-art{font-size:9px;color:var(--mute);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-del{color:var(--brd);cursor:pointer;padding:0 3px;font-size:12px}
+.pl-del:hover{color:var(--acc)}
+.pl-empty{font-size:11px;color:var(--brd);padding:20px;text-align:center}
+
+/* ─ MANUAL ─ */
+.mrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.mlbl{font-size:9px;color:var(--dim);letter-spacing:1.5px;white-space:nowrap;min-width:80px;text-align:right}
+
+/* ─ BODY ─ */
+.body{display:flex;flex:1;min-height:520px}
+
+/* ─ LEFT ─ */
+.left{width:210px;flex-shrink:0;border-right:1px solid var(--brd2);padding:13px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
+.art{border:2px solid var(--brd);height:155px;background:#0e0006;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
+.art img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .4s}
+.art-spin{position:absolute;animation:spin 8s linear infinite;opacity:.25}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.lbl{font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:3px}
+.val{font-size:11px;color:var(--txt);line-height:1.4;word-break:break-word}
+.stline{font-size:10px;padding:2px 0;transition:color .3s}
+
+/* ─ SPECTRUM ─ */
+.spec{display:flex;align-items:flex-end;gap:2px;height:46px;padding:2px 3px;border:1px solid var(--brd);background:#0e0004;border-radius:2px}
+.bar{flex:1;min-height:2px;transition:height .09s linear;border-radius:1px 1px 0 0}
+
+/* ─ CONTROLS ─ */
+.ctrls{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.cb{background:#1a000c;border:1px solid var(--brd);color:var(--dim);cursor:pointer;padding:7px 10px;font-size:13px;font-family:inherit;transition:all .15s}
+.cb:hover{background:#2c0018;border-color:var(--acc);color:#fff;box-shadow:0 0 10px #ff336640}
+.cb.acc{border-color:var(--acc);color:var(--acc)}
+.cb:disabled{color:#330010;border-color:#220010;cursor:not-allowed;box-shadow:none}
+.vol-row{display:flex;align-items:center;gap:6px}
+.vol-lbl{font-size:9px;color:var(--brd);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:3px;background:var(--faint);border-radius:3px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--acc);cursor:pointer}
+.lbs{display:flex;gap:4px}
+.lb{flex:1;background:#1a000c;border:1px solid var(--brd2);color:var(--dim);cursor:pointer;padding:4px 2px;font-size:9px;font-family:inherit;transition:background .15s}
+.lb:hover{background:#2c0018}
+.hint{background:#140007;border:1px solid var(--brd2);padding:7px 8px;font-size:9px;color:var(--mute);line-height:2.2}
+
+/* ─ RIGHT ─ */
+.right{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:#200012}
+.ls-wrap{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+/* lscroll gets flex:1 inline */
+
+/* ─ YOUTUBE PLAYER ─ */
+.yt-wrap{border-bottom:1px solid var(--brd2);background:#0a0006;position:relative;overflow:hidden;display:none}
+#yt-player{display:block}
+.yt-overlay{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  display:flex;align-items:center;justify-content:center;
+  background:#0a000688;
+  font-size:11px;color:var(--dim);letter-spacing:1px;
+}
+
+/* ─ LYRICS HEADER ─ */
+.lh{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd2);padding:8px 14px;background:#280016}
+.lh-l{font-size:11px;color:#ff9999;font-weight:700;letter-spacing:2px}
+.lh-r{font-size:9px;color:var(--dim);display:flex;align-items:center;gap:7px}
+.badge{font-size:8px;padding:2px 5px;border:1px solid;border-radius:2px;letter-spacing:1px}
+.badge-on{color:#44ee88;border-color:#44ee88}
+.badge-off{color:var(--mute);border-color:var(--brd2)}
+.badge-plain{color:#ffaa44;border-color:#ffaa44}
+
+/* ─ LYRICS SCROLL ─ */
+.ls{overflow:hidden;position:relative}
+.ls-inner{display:flex;flex-direction:column;transition:transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94)}
+.empty{padding:50px 20px;text-align:center;color:var(--brd);font-size:13px;line-height:3;white-space:pre-line}
+.loading{padding:50px 20px;text-align:center;color:var(--mute);font-size:13px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.ll{padding:10px 18px;font-size:19px;line-height:1.6;color:var(--ll-base);border-left:3px solid transparent;cursor:pointer;transition:color .3s,font-size .3s,opacity .3s}
+.ll:hover{color:var(--ll-hover)}
+.ll.near{color:var(--ll-near);font-size:21px;opacity:0.75}
+.ll.act{color:var(--ll-act)!important;border-left-color:var(--acc)!important;font-weight:700;font-size:26px;text-shadow:0 0 22px var(--ll-act-shadow);padding-top:13px;padding-bottom:13px;opacity:1!important}
+.ll.far{opacity:0.2}
+.ll-t{font-size:8px;color:var(--brd2);margin-right:7px;font-family:monospace}
+
+/* ─ PROGRESS ─ */
+.pg{border-top:1px solid var(--brd2);padding:8px 14px;background:#1c000e}
+.pgb{height:3px;background:var(--faint);margin-bottom:7px;border-radius:3px;overflow:hidden;cursor:pointer}
+.pgf{height:100%;background:linear-gradient(90deg,#aa0022,#ff3366);transition:width .2s;border-radius:3px;box-shadow:0 0 8px #ff336650}
+.pgi{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
+
+/* ─ ERR ─ */
+.err{color:#ff5566;padding:36px 20px;text-align:center;font-size:12px;line-height:2.2}
+
+/* hidden YT iframe container */
+#yt-hidden{position:fixed;bottom:-9999px;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="tb">
+    <span class="tb-logo">🫙 M U S I C  J A R</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button onclick="window.location='/carplay'" style="background:none;border:1px solid var(--brd2);color:var(--mute);font-family:inherit;font-size:9px;letter-spacing:1.5px;padding:4px 8px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd2)';this.style.color='var(--mute)'">🚗 CARPLAY</button>
+      <button id="themeBtn" onclick="cycleTheme()" style="background:none;border:1px solid var(--brd2);color:var(--mute);font-family:inherit;font-size:9px;letter-spacing:1.5px;padding:4px 8px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd2)';this.style.color='var(--mute)'">◈ THEME</button>
+      <div class="tb-dots">
+        <div class="tb-dot" style="background:#ff5f57"></div>
+        <div class="tb-dot" style="background:#febc2e"></div>
+        <div class="tb-dot" style="background:#28c840"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on"  id="tab-search"   onclick="switchTab('search')">🔍 SEARCH</div>
+    <div class="tab"     id="tab-playlist" onclick="switchTab('playlist')">📋 PLAYLIST</div>
+    <div class="tab"     id="tab-manual"   onclick="switchTab('manual')">✎ MANUAL</div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="panel on" id="panel-search">
+    <div class="srow">
+      <input class="ifield" id="searchIn" placeholder="اكتب اسم الأغنية أو الفنان…" onkeydown="if(event.key==='Enter')doSearch()"/>
+      <button class="ibtn" onclick="doSearch()">SEARCH ▶</button>
+    </div>
+    <div class="sr-list" id="srList" style="display:none"></div>
+  </div>
+
+  <!-- PLAYLIST -->
+  <div class="panel" id="panel-playlist">
+    <div class="pl-input">
+      <input class="ifield" id="plUrlIn" placeholder="رابط YouTube playlist أو Spotify playlist أو أغنية…"/>
+      <button class="ibtn sm" onclick="addFromUrl()">ADD URL</button>
+    </div>
+    <div class="pl-list" id="plList">
+      <div class="pl-empty">البلايلست فاضية — أضف أغاني من البحث أو برابط</div>
+    </div>
+  </div>
+
+  <!-- MANUAL -->
+  <div class="panel" id="panel-manual">
+    <div class="mrow">
+      <span class="mlbl">SONG NAME</span>
+      <input class="ifield" id="manualIn" placeholder="TV Girl – Loving Machine" onkeydown="if(event.key==='Enter')loadManual()"/>
+      <button class="ibtn" onclick="loadManual()">LOAD ▶</button>
+    </div>
+    <div class="mrow">
+      <span class="mlbl">YT / SP URL</span>
+      <input class="ifield" id="manualUrl" placeholder="رابط يوتيوب أو سبوتفاي (اختياري — يشتغل تلقائياً بدونه)"/>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- LEFT -->
+    <div class="left">
+      <div class="art" id="artBox">
+        <svg class="art-spin" viewBox="0 0 100 100" width="90" height="90">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="#ff3366" stroke-width="2"/>
+          <circle cx="50" cy="50" r="28" fill="none" stroke="#882244" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="7" fill="#ff3366"/>
+          <line x1="50" y1="6"  x2="50" y2="22" stroke="#ff3366" stroke-width="2"/>
+          <line x1="50" y1="78" x2="50" y2="94" stroke="#ff3366" stroke-width="2"/>
+          <line x1="6"  y1="50" x2="22" y2="50" stroke="#ff3366" stroke-width="2"/>
+          <line x1="78" y1="50" x2="94" y2="50" stroke="#ff3366" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <div>
+        <div class="lbl">TRACK</div><div class="val" id="tTitle">—</div>
+        <div class="lbl" style="margin-top:7px">ARTIST</div><div class="val" id="tArtist" style="color:#ffbbcc">—</div>
+        <div class="lbl" style="margin-top:7px">DURATION</div><div class="val" id="tDur" style="color:#ff9999">—</div>
+      </div>
+
+      <div class="stline" id="stEl" style="color:#552233">⬤ offline</div>
+
+      <div>
+        <div class="lbl">SPECTRUM</div>
+        <div class="spec" id="specEl"></div>
+      </div>
+
+      <!-- VOL -->
+      <div class="vol-row">
+        <span class="vol-lbl">VOL</span>
+        <input type="range" id="volSlider" min="0" max="100" value="80" oninput="setVol(this.value)"/>
+        <span class="vol-lbl" id="volVal">80</span>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="ctrls">
+        <button class="cb" id="bPrv" onclick="plPrev()" title="أغنية سابقة">⏮</button>
+        <button class="cb" id="bRst" onclick="doReset()" disabled title="إعادة">↺</button>
+        <button class="cb acc" id="bPly" onclick="doPlay()" disabled>▶</button>
+        <button class="cb" id="bSkp" onclick="lyricSkip(1)" disabled>⏭</button>
+        <button class="cb" id="bNxt" onclick="plNext()" title="أغنية تالية">⏭⏭</button>
+      </div>
+
+      <div class="lbs" id="lbsEl" style="display:none">
+        <button class="lb" onclick="lyricSkip(-1)">▲ سطر</button>
+        <button class="lb" onclick="lyricSkip(1)">▼ سطر</button>
+      </div>
+
+      <div class="hint" id="hintEl" style="display:none">
+        ① يوتيوب يشتغل تلقائياً<br/>
+        ② ▶ يزامن الكلمات<br/>
+        ③ اضغط سطر للقفز<br/>
+        ④ Space = play/pause
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+
+      <!-- YouTube mini player -->
+      <div class="yt-wrap" id="ytWrap">
+        <div id="yt-player"></div>
+      </div>
+
+      <!-- Spotify embed fallback -->
+      <div id="spWrap" style="display:none;border-bottom:1px solid var(--brd2)">
+        <iframe id="spFrame" width="100%" height="80" frameborder="0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      </div>
+
+      <div class="lh">
+        <span class="lh-l">▷ LYRICS</span>
+        <div class="lh-r">
+          <span class="badge badge-off" id="syncBadge">—</span>
+          <span id="srcEl" style="color:var(--brd)"></span>
+        </div>
+      </div>
+
+      <div class="ls" id="lscroll" style="flex:1;min-height:0">
+        <div class="ls-inner" id="lsInner">
+          <div class="empty">♦
+
+اكتب اسم الأغنية في SEARCH
+أو أضف رابط في PLAYLIST</div>
+        </div>
+      </div>
+
+      <div class="pg">
+        <div class="pgb" id="pgBar" onclick="seekClick(event)">
+          <div class="pgf" id="pgf" style="width:0%"></div>
+        </div>
+        <div class="pgi">
+          <span>sync: <span id="asEl" style="color:#552233">off</span></span>
+          <span id="tEl">00:00 / --:--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden YT container for API init -->
+<div id="yt-hidden"></div>
+
+<!-- YouTube IFrame API -->
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// ═══════════════════════════════════
+//  SPECTRUM
+// ═══════════════════════════════════
+const N=18;let bv=Array.from({length:N},(_,i)=>0.08+Math.abs(Math.sin(i*0.9))*0.15);
+const specEl=document.getElementById('specEl');
+for(let i=0;i<N;i++){const b=document.createElement('div');b.className='bar';b.style.cssText='height:5%;background:#441122';specEl.appendChild(b);}
+const barEls=[...specEl.querySelectorAll('.bar')];
+let _playing=false;
+setInterval(()=>{
+  const t=Date.now()/1000;
+  if(_playing)bv=bv.map(v=>Math.max(0.05,Math.min(1,v+(Math.random()-.46)*.45)));
+  else bv=bv.map((_,i)=>0.04+Math.abs(Math.sin(t*.6+i*.7))*.1);
+  barEls.forEach((el,i)=>{
+    const h=bv[i];
+    el.style.height=Math.round(h*100)+'%';
+    el.style.background=h>.72?'#ff1133':h>.48?'#cc1133':h>.28?'#882233':'#441122';
+  });
+},90);
+
+// ═══════════════════════════════════
+//  STATE
+// ═══════════════════════════════════
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.floor(Math.max(0,s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const setSt=(t,c)=>{$('stEl').textContent=t;$('stEl').style.color=c;};
+
+let lyrics=[],lrcTimes=[],dur=210,loaded=false,hasSyncedLrc=false;
+let active=0,syncT=null,lyricsOnly=false;
+
+// Playlist
+let playlist=[];
+let plIdx=-1;
+
+// YouTube Player
+let ytPlayer=null,ytReady=false,ytVideoId=null;
+let ytSyncActive=false;
+
+// ═══════════════════════════════════
+//  YOUTUBE IFrame API
+// ═══════════════════════════════════
+function onYouTubeIframeAPIReady(){
+  ytPlayer=new YT.Player('yt-player',{
+    height:'110',width:'100%',
+    playerVars:{
+      autoplay:0,controls:1,rel:0,
+      iv_load_policy:3,modestbranding:1,
+      color:'white',playsinline:1,
+    },
+    events:{
+      onReady:()=>{ ytReady=true; },
+      onStateChange:(e)=>{
+        // YT.PlayerState: PLAYING=1, PAUSED=2, ENDED=0, BUFFERING=3
+        if(e.data===1){
+          _playing=true;
+          setSt('▶ playing','#44ee88');
+          $('bPly').textContent='⏸';
+          $('asEl').textContent='on';$('asEl').style.color='#44ee88';
+          startYtSync();
+        } else if(e.data===2||e.data===5){
+          _playing=false;
+          setSt('⏸ paused','#ff9999');
+          $('bPly').textContent='▶';
+          $('asEl').textContent='off';$('asEl').style.color='#552233';
+          stopYtSync();
+        } else if(e.data===0){
+          _playing=false;
+          setSt('⏸ finished','#ff9999');
+          $('bPly').textContent='▶';
+          stopYtSync();
+          // Auto-next
+          if(plIdx>=0&&plIdx<playlist.length-1)setTimeout(plNext,1200);
+        }
+      }
+    }
+  });
+}
+
+function loadYtVideo(videoId){
+  ytVideoId=videoId;
+  if(ytReady&&ytPlayer){
+    ytPlayer.loadVideoById(videoId);
+    $('ytWrap').style.display='block';
+    adjustLyricsHeight();
+  }
+}
+
+function startYtSync(){
+  stopYtSync();
+  if(!loaded||!hasSyncedLrc)return;
+  ytSyncActive=true;
+  syncT=setInterval(()=>{
+    if(!ytPlayer||!ytSyncActive)return;
+    try{
+      const ct=ytPlayer.getCurrentTime();
+      // Find active line from LRC timestamps
+      let nl=0;
+      for(let i=lrcTimes.length-1;i>=0;i--){
+        if(lrcTimes[i]<=ct){nl=i;break;}
+      }
+      if(nl!==active){active=nl;updLines();}
+      // Update progress bar
+      const d=ytPlayer.getDuration()||dur;
+      const p=d>0?Math.min(Math.round(ct/d*100),100):0;
+      $('pgf').style.width=p+'%';
+      $('tEl').textContent=fmt(ct)+' / '+fmt(d);
+    }catch{}
+  },200);
+}
+
+function stopYtSync(){
+  ytSyncActive=false;
+  clearInterval(syncT);
+}
+
+function setVol(v){
+  $('volVal').textContent=v;
+  if(ytPlayer&&ytReady){try{ytPlayer.setVolume(parseInt(v));}catch{}}
+}
+
+// ═══════════════════════════════════
+//  LYRICS DISPLAY HEIGHT
+// ═══════════════════════════════════
+function adjustLyricsHeight(){ /* no-op — flex handles this now */ }
+
+// ═══════════════════════════════════
+//  TABS
+// ═══════════════════════════════════
+function switchTab(name){
+  ['search','playlist','manual'].forEach(t=>{
+    $('tab-'+t).classList.toggle('on',t===name);
+    $('panel-'+t).classList.toggle('on',t===name);
+  });
+}
+
+// ═══════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════
+async function doSearch(){
+  const q=$('searchIn').value.trim();
+  if(!q)return;
+  $('srList').style.display='flex';
+  $('srList').innerHTML='<div class="loading" style="padding:10px">◌ جاري البحث...</div>';
+  try{
+    const r=await fetch('/api/track?q='+encodeURIComponent(q)).then(x=>x.json());
+    if(!r.results?.length){$('srList').innerHTML='<div style="padding:10px;font-size:11px;color:var(--mute)">لا نتائج</div>';return;}
+    $('srList').innerHTML='';
+    r.results.slice(0,8).forEach(m=>{
+      const thumb=(m.artworkUrl100||'').replace('100x100bb','300x300bb');
+      const d=document.createElement('div');d.className='sr-item';
+      d.innerHTML=`
+        <img class="sr-thumb" src="${thumb}" onerror="this.style.display='none'"/>
+        <div class="sr-info">
+          <div class="sr-name">${esc(m.trackName||'?')}</div>
+          <div class="sr-sub">${esc(m.artistName||'?')}</div>
+        </div>
+        <div class="sr-dur">${fmt(Math.round((m.trackTimeMillis||0)/1000))}</div>
+        <button class="ibtn sm" style="margin-left:4px" title="أضف للبلايلست">+</button>
+      `;
+      const track={
+        title:m.trackName||'?',artist:m.artistName||'?',
+        dur:Math.round((m.trackTimeMillis||0)/1000)||210,
+        thumb:(m.artworkUrl100||'').replace('100x100bb','600x600bb'),
+      };
+      d.querySelector('.ibtn').onclick=(e)=>{e.stopPropagation();addToPlaylist(track);};
+      d.onclick=()=>loadTrack(track);
+      $('srList').appendChild(d);
+    });
+  }catch(e){
+    $('srList').innerHTML=`<div style="padding:10px;font-size:11px;color:#ff5566">${esc(e.message)}</div>`;
+  }
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ═══════════════════════════════════
+//  PLAYLIST
+// ═══════════════════════════════════
+function addToPlaylist(track){
+  playlist.push(track);
+  renderPl();
+  // Flash playlist tab
+  $('tab-playlist').style.color='#ff3366';
+  setTimeout(()=>$('tab-playlist').style.color='',600);
+}
+
+function renderPl(){
+  const el=$('plList');
+  if(!playlist.length){el.innerHTML='<div class="pl-empty">البلايلست فاضية</div>';return;}
+  el.innerHTML='';
+  playlist.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='pl-item'+(i===plIdx?' pl-active':'');
+    d.innerHTML=`<span class="pl-num">${i+1}</span><span class="pl-ttl">${esc(t.title)}</span><span class="pl-art">${esc(t.artist)}</span><span class="pl-del" title="حذف">✕</span>`;
+    d.onclick=()=>{plIdx=i;renderPl();loadTrack(playlist[i]);};
+    d.querySelector('.pl-del').onclick=(e)=>{e.stopPropagation();playlist.splice(i,1);if(plIdx>=playlist.length)plIdx=playlist.length-1;renderPl();};
+    el.appendChild(d);
+  });
+}
+
+async function addFromUrl(){
+  const url=$('plUrlIn').value.trim();if(!url)return;
+  $('plUrlIn').value='';
+  const spTrack=url.match(/spotify\.com\/(?:[a-z-]+\/)?track\/([A-Za-z0-9]+)/);
+  const ytList=url.match(/[?&]list=([A-Za-z0-9_-]+)/);
+  const ytVideo=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+
+  if(ytList){addToPlaylist({title:'YouTube Playlist',artist:'',dur:0,ytList:ytList[1]});return;}
+  if(ytVideo){addToPlaylist({title:'YouTube Video',artist:'',dur:0,ytId:ytVideo[1]});return;}
+  if(spTrack){addToPlaylist({title:'Spotify Track',artist:'',dur:210,spId:spTrack[1]});return;}
+  alert('رابط غير معروف — جرب رابط يوتيوب أو سبوتفاي');
+}
+
+function plNext(){if(plIdx<playlist.length-1){plIdx++;renderPl();loadTrack(playlist[plIdx]);}}
+function plPrev(){if(plIdx>0){plIdx--;renderPl();loadTrack(playlist[plIdx]);}}
+
+// ═══════════════════════════════════
+//  MANUAL
+// ═══════════════════════════════════
+function loadManual(){
+  const s=$('manualIn').value.trim();if(!s)return;
+  const url=$('manualUrl').value.trim();
+  const {artist,title}=parseSong(s);
+  const spId=url.match(/spotify\.com\/(?:[a-z-]+\/)?track\/([A-Za-z0-9]+)/)?.[1]||null;
+  const ytId=url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/)?.[1]||null;
+  const ytList=url.match(/[?&]list=([A-Za-z0-9_-]+)/)?.[1]||null;
+  loadTrack({title,artist,dur:210,spId,ytId,ytList});
+}
+
+function parseSong(s){
+  s=s.trim();
+  if(s.includes(' – '))return{artist:s.split(' – ')[0].trim(),title:s.split(' – ').slice(1).join(' – ').trim()};
+  if(s.includes(' - '))return{artist:s.split(' - ')[0].trim(),title:s.split(' - ').slice(1).join(' - ').trim()};
+  const byIdx=s.toLowerCase().lastIndexOf(' by ');
+  if(byIdx>0)return{title:s.slice(0,byIdx).trim(),artist:s.slice(byIdx+4).trim()};
+  return{artist:'',title:s};
+}
+
+// ═══════════════════════════════════
+//  CORE LOAD TRACK
+// ═══════════════════════════════════
+async function loadTrack(track){
+  // Reset
+  loaded=false;stopYtSync();_playing=false;active=0;
+  hasSyncedLrc=false;lyrics=[];lrcTimes=[];
+  ['bRst','bPly','bSkp'].forEach(x=>$(x).disabled=true);
+  $('lbsEl').style.display='none';$('hintEl').style.display='none';
+  $('ytWrap').style.display='none';$('spWrap').style.display='none';
+  $('bPly').textContent='▶';
+  $('syncBadge').className='badge badge-off';$('syncBadge').textContent='—';
+  $('srcEl').textContent='';
+  setSt('⬤ loading','#ff9966');
+  showMsg('◌ جاري التحميل...','loading');
+  adjustLyricsHeight();
+
+  let {title,artist,dur:trackDur,thumb,spId,ytId,ytList}=track;
+
+  try{
+    // ── 1. iTunes metadata ──
+    if(artist&&title){
+      try{
+        const r=await fetch('/api/track?q='+encodeURIComponent(artist+' '+title)).then(x=>x.json());
+        if(r.results?.length){
+          const m=r.results[0];
+          title=m.trackName||title;artist=m.artistName||artist;
+          if(m.trackTimeMillis)trackDur=Math.round(m.trackTimeMillis/1000);
+          if(m.artworkUrl100)thumb=m.artworkUrl100.replace('100x100bb','600x600bb');
+        }
+      }catch{}
+    }
+    dur=trackDur||210;
+    $('tTitle').textContent=title||'—';
+    $('tArtist').textContent=artist||'—';
+    $('tDur').textContent=fmt(dur);
+    if(thumb){
+      $('artBox').innerHTML=`<img src="${thumb}" alt="" style="width:100%;height:100%;object-fit:cover"/>`;
+    } else {
+      $('artBox').innerHTML=`<svg class="art-spin" viewBox="0 0 100 100" width="90" height="90"><circle cx="50" cy="50" r="44" fill="none" stroke="#ff3366" stroke-width="2"/><circle cx="50" cy="50" r="28" fill="none" stroke="#882244" stroke-width="1.5"/><circle cx="50" cy="50" r="7" fill="#ff3366"/><line x1="50" y1="6" x2="50" y2="22" stroke="#ff3366" stroke-width="2"/><line x1="50" y1="78" x2="50" y2="94" stroke="#ff3366" stroke-width="2"/><line x1="6" y1="50" x2="22" y2="50" stroke="#ff3366" stroke-width="2"/><line x1="78" y1="50" x2="94" y2="50" stroke="#ff3366" stroke-width="2"/></svg>`;
+    }
+
+    // ── 2. Fetch lyrics (lrclib) ──
+    let lyricsOk=false;
+    if(artist&&title){
+      showMsg('◌ جاري جلب الكلمات...','loading');
+      try{
+        const lr=await fetch(`/api/lyrics?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&duration=${dur}`).then(x=>x.json());
+        if(!lr.error){
+          $('srcEl').textContent=lr.source||'';
+          if(lr.synced&&lr.lrc){
+            const parsed=parseLrc(lr.lrc);
+            if(parsed.length>0){
+              lyrics=parsed.map(x=>x.text);
+              lrcTimes=parsed.map(x=>x.time);
+              dur=lrcTimes[lrcTimes.length-1]+5||dur;
+              hasSyncedLrc=true;
+              $('syncBadge').className='badge badge-on';$('syncBadge').textContent='LRC ✓';
+              lyricsOk=true;
+            }
+          }
+          if(!lyricsOk&&lr.lines?.length){
+            lyrics=lr.lines;
+            $('syncBadge').className='badge badge-plain';$('syncBadge').textContent='PLAIN';
+            lyricsOk=true;
+          }
+        }
+      }catch(e){console.warn('lyrics error:',e);}
+    }
+
+    // ── 3. YouTube: search automatically if no ytId/ytList ──
+    if(!ytId&&!ytList&&artist&&title){
+      showMsg('◌ جاري البحث في يوتيوب...','loading');
+      try{
+        const yt=await fetch(`/api/yt-search?q=${encodeURIComponent(artist+' '+title)}`).then(x=>x.json());
+        if(yt.ids?.length)ytId=yt.ids[0];
+      }catch{}
+    }
+
+    // ── 4. Load player ──
+    if(ytList){
+      if(ytReady&&ytPlayer){ytPlayer.loadPlaylist({list:ytList,listType:'playlist'});}
+      $('ytWrap').style.display='block';
+      adjustLyricsHeight();
+    } else if(ytId){
+      loadYtVideo(ytId);
+    } else if(spId){
+      $('spFrame').src=`https://open.spotify.com/embed/track/${spId}?utm_source=generator&theme=0`;
+      $('spWrap').style.display='block';
+      adjustLyricsHeight();
+    }
+
+    // ── 5. Show lyrics ──
+    if(lyricsOk&&lyrics.length>=2){
+      buildLines();updP();
+      ['bRst','bPly','bSkp'].forEach(x=>$(x).disabled=false);
+      $('lbsEl').style.display='flex';$('hintEl').style.display='block';
+      setSt(ytId||ytList?'⏸ ready — press ▶ in player':'⏸ ready','#ff9999');
+      loaded=true;
+    } else if(ytId||ytList||spId){
+      showMsg('♦\n\nالمشغّل جاهز\nما لقينا كلمات لهذي الأغنية','empty');
+      ['bRst','bPly','bSkp'].forEach(x=>$(x).disabled=false);
+      loaded=true;
+      setSt('⏸ ready','#ff9999');
+    } else {
+      throw new Error('ما لقينا الأغنية — جرب كتابة الاسم بالإنجليزي بدقة أكثر');
+    }
+
+  }catch(e){
+    showMsg('✗ '+(e.message||'حدث خطأ'),'err');
+    setSt('⬤ offline','#552233');
+  }
+}
+
+// ═══════════════════════════════════
+//  LRC PARSER
+// ═══════════════════════════════════
+function parseLrc(lrc){
+  const result=[];
+  for(const line of lrc.split('\n')){
+    const m=line.match(/\[(\d{1,2}):(\d{2})\.(\d{1,3})\](.*)/);
+    if(!m)continue;
+    const time=parseInt(m[1])*60+parseFloat(m[2]+'.'+m[3]);
+    const text=(m[4]||'').trim();
+    if(text)result.push({time,text});
+  }
+  return result.sort((a,b)=>a.time-b.time);
+}
+
+// ═══════════════════════════════════
+//  LYRICS UI
+// ═══════════════════════════════════
+function buildLines(){
+  const inner=$('lsInner');inner.innerHTML='';
+  lyrics.forEach((ln,i)=>{
+    const d=document.createElement('div');
+    const dist=Math.abs(i-active);
+    d.className='ll'+(i===active?' act':dist===1?' near':dist>=3?' far':'');
+    d.id='L'+i;
+    if(hasSyncedLrc&&lrcTimes[i]!=null){
+      d.innerHTML=`<span class="ll-t">${fmt(lrcTimes[i])}</span>${esc(ln)}`;
+    } else {
+      d.textContent=ln;
+    }
+    d.onclick=()=>jumpTo(i);
+    inner.appendChild(d);
+  });
+  scrollA();
+}
+function updLines(){
+  document.querySelectorAll('.ll').forEach((el,i)=>{
+    const dist=Math.abs(i-active);
+    el.className='ll'+(i===active?' act':dist===1?' near':dist>=3?' far':'');
+  });
+  scrollA();
+}
+function scrollA(){
+  const s=$('lscroll'),inner=$('lsInner'),el=$('L'+active);
+  if(!el||!s||!inner)return;
+  // Active line always at top — all lines scroll up
+  const offset=-el.offsetTop+16;
+  inner.style.transform=`translateY(${offset}px)`;
+}
+function jumpTo(i){
+  active=i;
+  if(hasSyncedLrc&&lrcTimes[i]!=null){
+    // Seek YouTube to that timestamp
+    if(ytPlayer&&ytReady&&ytSyncActive){
+      try{ytPlayer.seekTo(lrcTimes[i],true);}catch{}
+    }
+  }
+  updLines();updP();
+}
+function updP(){
+  const elapsed=hasSyncedLrc&&lrcTimes[active]!=null?lrcTimes[active]:active*(dur/Math.max(lyrics.length,1));
+  const p=dur>0?Math.min(Math.round(elapsed/dur*100),100):0;
+  $('pgf').style.width=p+'%';
+  $('tEl').textContent=fmt(elapsed)+' / '+fmt(dur);
+}
+function lyricSkip(d){jumpTo(Math.max(0,Math.min(active+d,lyrics.length-1)));}
+function showMsg(m,cls='empty'){const inner=$('lsInner');if(inner){inner.innerHTML=`<div class="${cls}">${m}</div>`;inner.style.transform='';}else{$('lscroll').innerHTML='<div id="lsInner" class="ls-inner"><div class="'+cls+'">'+m+'</div></div>';}}
+
+function seekClick(e){
+  if(!loaded||!dur)return;
+  const rect=$('pgBar').getBoundingClientRect();
+  const p=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  const t=p*dur;
+  if(ytPlayer&&ytReady){try{ytPlayer.seekTo(t,true);}catch{}}
+  if(hasSyncedLrc){
+    let nl=0;for(let i=lrcTimes.length-1;i>=0;i--){if(lrcTimes[i]<=t){nl=i;break;}}
+    active=nl;
+  } else {
+    active=Math.min(Math.floor(t/(dur/Math.max(lyrics.length,1))),lyrics.length-1);
+  }
+  updLines();updP();
+}
+
+// ═══════════════════════════════════
+//  PLAYBACK CONTROLS (sync with YT)
+// ═══════════════════════════════════
+function doReset(){
+  if(ytPlayer&&ytReady){try{ytPlayer.seekTo(0,true);ytPlayer.pauseVideo();}catch{}}
+  stopYtSync();_playing=false;active=0;
+  $('bPly').textContent='▶';setSt('⏸ paused','#ff9999');
+  $('asEl').textContent='off';$('asEl').style.color='#552233';
+  updLines();updP();
+}
+
+function doPlay(){
+  if(!loaded)return;
+  if(ytPlayer&&ytReady){
+    try{
+      const state=ytPlayer.getPlayerState();
+      if(state===1)ytPlayer.pauseVideo();
+      else ytPlayer.playVideo();
+    }catch{}
+  } else {
+    // No YT — manual timer sync for plain lyrics
+    _playing=!_playing;
+    $('bPly').textContent=_playing?'⏸':'▶';
+    setSt(_playing?'▶ playing':'⏸ paused',_playing?'#44ee88':'#ff9999');
+    $('asEl').textContent=_playing?'on':'off';
+    $('asEl').style.color=_playing?'#44ee88':'#552233';
+    if(_playing){
+      let elapsed=active*(dur/Math.max(lyrics.length,1));
+      syncT=setInterval(()=>{
+        elapsed+=0.1;
+        const lt=dur/Math.max(lyrics.length,1);
+        const nl=Math.min(Math.floor(elapsed/lt),lyrics.length-1);
+        if(nl!==active){active=nl;updLines();}
+        const p=dur>0?Math.min(Math.round(elapsed/dur*100),100):0;
+        $('pgf').style.width=p+'%';$('tEl').textContent=fmt(elapsed)+' / '+fmt(dur);
+        if(elapsed>=dur){_playing=false;$('bPly').textContent='▶';clearInterval(syncT);}
+      },100);
+    } else clearInterval(syncT);
+  }
+}
+
+// ═══════════════════════════════════
+//  THEMES
+// ═══════════════════════════════════
+const themes=['','retro','bw','winamp','modern','hardware'];
+const themeNames=['◈ CRIMSON','◈ RETRO','◈ B&W','◈ WINAMP','◈ MODERN','◈ HW'];
+let themeIdx=0;
+function cycleTheme(){
+  themeIdx=(themeIdx+1)%themes.length;
+  const t=themes[themeIdx];
+  document.documentElement.setAttribute('data-theme',t);
+  $('themeBtn').textContent=themeNames[themeIdx];
+  // fix app border glow
+  const app=document.getElementById('app');
+  const glows={
+    '':'0 0 60px #ff336630,0 0 180px #ff336612,inset 0 0 60px #ff336606',
+    'retro':'0 0 60px #00ff4120,0 0 180px #00ff410a,inset 0 0 60px #00ff4106',
+    'bw':'0 0 60px #ffffff15,0 0 180px #ffffff08,inset 0 0 60px #ffffff04',
+    'winamp':'0 0 60px #f5d02030,0 0 180px #f5d02010,inset 0 0 60px #f5d02006',
+    'modern':'0 2px 30px #ff6b3530,0 8px 60px #ff6b3514',
+    'hardware':'0 0 60px #ff950025,0 0 180px #ff95000a,inset 0 0 60px #ff950006',
+  };
+  app.style.boxShadow=glows[t]||glows[''];
+  // light theme body bg
+  document.body.style.background=t==='modern'?'#e8e0d5':'';
+}
+
+// ═══════════════════════════════════
+//  KEYBOARD
+// ═══════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();doPlay();}
+  if(e.code==='ArrowLeft')lyricSkip(-1);
+  if(e.code==='ArrowRight')lyricSkip(1);
+  if(e.code==='ArrowUp'&&e.ctrlKey){setVol(Math.min(100,parseInt($('volSlider').value)+10));$('volSlider').value=parseInt($('volSlider').value)+10;}
+  if(e.code==='ArrowDown'&&e.ctrlKey){setVol(Math.max(0,parseInt($('volSlider').value)-10));$('volSlider').value=Math.max(0,parseInt($('volSlider').value)-10);}
+});
+$('searchIn').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+
+// Recalc lyrics position on container resize
+(new ResizeObserver(()=>{ if(lyrics.length)scrollA(); })).observe($('lscroll'));
+
+// ═══════════════════════════════════
+//  PWA
+// ═══════════════════════════════════
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+let _deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();_deferredInstall=e;
+  // Show install button
+  const btn=document.createElement('button');
+  btn.id='installBtn';
+  btn.textContent='⊕ INSTALL APP';
+  btn.style='position:fixed;bottom:18px;right:18px;background:var(--acc);color:#000;border:none;font-family:inherit;font-size:10px;letter-spacing:2px;font-weight:700;padding:8px 14px;cursor:pointer;z-index:9999;box-shadow:0 0 20px var(--acc)';
+  btn.onclick=async()=>{
+    _deferredInstall.prompt();
+    const {outcome}=await _deferredInstall.userChoice;
+    if(outcome==='accepted') btn.remove();
+  };
+  document.body.appendChild(btn);
+});
+</script>
+</body>
+</html>
